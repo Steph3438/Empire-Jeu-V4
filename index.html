@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#1a1a2e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="L'Empire" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <title>L'Empire</title>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+    :root{
+      --bg:#0f0f1a;--bg2:#1a1a2e;--bg3:#16213e;--card:#1e1e35;
+      --border:rgba(255,255,255,0.08);--text:#f0f0f0;--muted:#8888aa;
+      --accent:#7c6af7;--accent2:#a78bfa;--gold:#f0a500;
+      --success:#22c55e;--danger:#ef4444;--radius:14px;--radius-sm:8px;
+    }
+    html,body{height:100%;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;overflow:hidden}
+    #app{height:100%;display:flex;flex-direction:column;max-width:480px;margin:0 auto}
+    .screen{display:none;flex-direction:column;height:100%;overflow-y:auto;padding:env(safe-area-inset-top,16px) 16px env(safe-area-inset-bottom,16px)}
+    .screen.active{display:flex}
+    h1{font-size:26px;font-weight:700}
+    h2{font-size:20px;font-weight:600}
+    h3{font-size:16px;font-weight:600}
+    p{font-size:14px;color:var(--muted);line-height:1.6}
+    input[type="text"]{width:100%;padding:12px 16px;font-size:16px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--bg3);color:var(--text);outline:none}
+    input[type="text"]:focus{border-color:var(--accent)}
+    select{width:100%;padding:12px 16px;font-size:16px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--bg3);color:var(--text);outline:none;appearance:none}
+    button{cursor:pointer;font-family:inherit;font-size:15px;font-weight:600;border-radius:var(--radius-sm);padding:12px 20px;border:1px solid var(--border);background:var(--card);color:var(--text);transition:opacity .15s,transform .1s;width:100%}
+    button:active{opacity:.8;transform:scale(.98)}
+    button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+    button.success-btn{background:var(--success);border-color:var(--success);color:#fff}
+    button.ghost{background:transparent;border-color:var(--border)}
+    button.warn-btn{background:transparent;border-color:var(--danger);color:var(--danger)}
+    button:disabled{opacity:.4;pointer-events:none}
+    .btn-sm{padding:7px 14px;font-size:13px;width:auto}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:16px}
+    .mb1{margin-bottom:8px}.mb2{margin-bottom:16px}.mb3{margin-bottom:24px}
+    .mt1{margin-top:8px}.mt2{margin-top:16px}.mt3{margin-top:24px}
+    .row{display:flex;align-items:center;gap:8px}
+    .row-between{display:flex;align-items:center;justify-content:space-between;gap:8px}
+    .tag{display:inline-block;font-size:12px;font-weight:600;padding:4px 10px;border-radius:20px}
+    .tag-accent{background:rgba(124,106,247,.2);color:var(--accent2)}
+    .tag-gold{background:rgba(240,165,0,.15);color:var(--gold)}
+    .tag-success{background:rgba(34,197,94,.15);color:var(--success)}
+    .tag-danger{background:rgba(239,68,68,.15);color:var(--danger)}
+    .tag-gray{background:rgba(255,255,255,.07);color:var(--muted)}
+    .hero{text-align:center;padding:32px 0 20px}
+    .hero .crown{font-size:56px;margin-bottom:12px}
+    .hero h1{background:linear-gradient(135deg,#a78bfa,#f0a500);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+    .hero p{margin-top:8px}
+    .player-item{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--bg3);border-radius:var(--radius-sm);margin-bottom:8px}
+    .player-item .name{font-size:15px;font-weight:500}
+    .del-btn{background:none;border:none;color:var(--danger);font-size:18px;width:auto;padding:4px 8px;cursor:pointer}
+    .pass-bar{background:rgba(124,106,247,.15);border:1px solid rgba(124,106,247,.3);border-radius:var(--radius-sm);padding:10px 14px;text-align:center;font-size:13px;color:var(--accent2);margin-bottom:16px}
+    .word-reveal-area{position:relative}
+    .word-big{font-size:32px;font-weight:700;text-align:center;padding:32px 16px;letter-spacing:.02em}
+    .blurred{filter:blur(10px);user-select:none}
+    .overlay-center{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px}
+    .announce-word{display:inline-block;background:rgba(124,106,247,.15);color:var(--accent2);border-radius:20px;padding:6px 14px;font-size:15px;font-weight:600;margin:4px}
+    .empire-block{border-left:3px solid var(--accent);padding-left:12px;margin-bottom:14px}
+    .result-box{border-radius:var(--radius-sm);padding:14px 16px;font-size:16px;font-weight:700;text-align:center;display:none}
+    .result-true{background:rgba(34,197,94,.15);color:var(--success);border:1px solid rgba(34,197,94,.3)}
+    .result-false{background:rgba(239,68,68,.15);color:var(--danger);border:1px solid rgba(239,68,68,.3)}
+    .section-label{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:10px}
+    .turn-header{background:linear-gradient(135deg,rgba(124,106,247,.2),rgba(167,139,250,.1));border:1px solid rgba(124,106,247,.3);border-radius:var(--radius);padding:16px;margin-bottom:16px}
+    .gameover-hero{text-align:center;padding:24px 0}
+    .gameover-hero .trophy{font-size:64px;margin-bottom:16px}
+    .recap-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);font-size:14px}
+    .recap-row:last-child{border-bottom:none}
+    label{font-size:13px;color:var(--muted);display:block;margin-bottom:6px}
+    .flex1{flex:1}.spacer{flex:1}
+
+    /* Timer */
+    .timer-ring{display:flex;align-items:center;justify-content:center;margin-bottom:12px}
+    .timer-ring svg{transform:rotate(-90deg)}
+    .timer-ring circle{transition:stroke-dashoffset .9s linear;stroke-linecap:round}
+    .timer-num{position:absolute;font-size:22px;font-weight:700}
+    .timer-wrap{position:relative;display:flex;align-items:center;justify-content:center}
+    .timer-warn{color:var(--danger)!important}
+
+    /* Transition screen */
+    #s-transition{background:var(--bg)}
+    .transition-content{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:16px;padding:32px 24px}
+    .transition-avatar{width:80px;height:80px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-size:32px;margin-bottom:8px}
+    .transition-name{font-size:28px;font-weight:700}
+    .transition-sub{font-size:15px;color:var(--muted)}
+    .countdown-bar{width:100%;height:4px;background:var(--border);border-radius:4px;overflow:hidden;margin-top:8px}
+    .countdown-bar-inner{height:100%;background:var(--accent);border-radius:4px;transition:width .05s linear}
+
+    /* Score table */
+    .score-row{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-radius:var(--radius-sm);margin-bottom:6px;background:var(--bg3)}
+    .score-row.top{background:rgba(240,165,0,.1);border:1px solid rgba(240,165,0,.25)}
+    .score-name{font-size:15px;font-weight:500}
+    .score-pts{font-size:18px;font-weight:700;color:var(--accent2)}
+    .score-row.top .score-pts{color:var(--gold)}
+
+    /* Flash overlay */
+    #flash{position:fixed;inset:0;pointer-events:none;z-index:999;opacity:0;transition:opacity .15s}
+
+    /* Correction button */
+    .correct-link{font-size:13px;color:var(--accent2);text-align:center;cursor:pointer;text-decoration:underline;margin-top:8px;display:block}
+
+    /* Animations */
+    @keyframes popIn{from{transform:scale(.5);opacity:0}to{transform:scale(1);opacity:1}}
+    @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
+    @keyframes slideUp{from{transform:translateY(30px);opacity:0}to{transform:translateY(0);opacity:1}}
+    .pop-in{animation:popIn .35s cubic-bezier(.34,1.56,.64,1) forwards}
+    .slide-up{animation:slideUp .3s ease forwards}
+    .do-shake{animation:shake .4s ease}
+  </style>
+</head>
+<body>
+<div id="app">
+<div id="flash"></div>
+
+<!-- S1: Setup -->
+<div id="s-setup" class="screen active">
+  <div class="hero">
+    <div class="crown">👑</div>
+    <h1>L'Empire</h1>
+    <p>Le Maître du Jeu automatique</p>
+  </div>
+  <div class="card mb2">
+    <h3 class="mb2">Joueurs <span class="tag tag-gray" id="count-badge">0</span></h3>
+    <div class="row mb2">
+      <input type="text" id="player-input" placeholder="Prénom du joueur…" maxlength="20" class="flex1" />
+      <button class="primary btn-sm" onclick="addPlayer()" style="width:auto">+ Ajouter</button>
+    </div>
+    <div id="player-list"></div>
+  </div>
+  <div id="scores-section" style="display:none" class="card mb2">
+    <div class="row-between mb2">
+      <h3>🏆 Tableau des scores</h3>
+      <button class="warn-btn btn-sm" onclick="clearScores()">Réinitialiser</button>
+    </div>
+    <div id="scores-list"></div>
+  </div>
+  <div class="spacer"></div>
+  <button class="primary mb1" id="start-btn" onclick="startWordCollection()" disabled>Commencer la partie →</button>
+  <button class="ghost" id="replay-btn" onclick="replayGame()" style="display:none">↩ Rejouer avec les mêmes joueurs</button>
+</div>
+
+<!-- S2: Transition (pass phone) -->
+<div id="s-transition" class="screen">
+  <div class="transition-content">
+    <div class="transition-avatar" id="tr-avatar">✋</div>
+    <div class="transition-name" id="tr-name"></div>
+    <div class="transition-sub" id="tr-sub">À toi de choisir ton mot secret</div>
+    <p style="font-size:13px;margin-top:4px">Les autres joueurs ne regardent pas 🙈</p>
+    <div class="countdown-bar"><div class="countdown-bar-inner" id="tr-bar" style="width:100%"></div></div>
+  </div>
+  <button class="primary" style="margin:0 16px 24px" onclick="endTransition()">Je suis prêt · Afficher mon écran →</button>
+</div>
+
+<!-- S3: Word input -->
+<div id="s-words" class="screen">
+  <div id="pass-bar" class="pass-bar"></div>
+  <div class="row-between mb2">
+    <h2 id="word-player-name"></h2>
+    <span class="tag tag-gray" id="word-progress"></span>
+  </div>
+  <p class="mb3">Saisis ton mot secret. Cache ton écran !</p>
+  <div class="word-reveal-area card mb2">
+    <div class="word-big blurred" id="word-display">—</div>
+    <div class="overlay-center" id="reveal-overlay">
+      <button class="primary btn-sm" onclick="revealInput()" style="width:auto">👁 Afficher</button>
+    </div>
+  </div>
+  <div id="word-input-area" style="display:none">
+    <input type="text" id="word-input" placeholder="Ton mot secret…" maxlength="30" autocomplete="off" class="mb2" />
+    <button class="primary" onclick="validateWord()">Valider ✓</button>
+    <span class="correct-link" id="correct-link" style="display:none" onclick="correctWord()">✏️ Corriger mon mot</span>
+  </div>
+</div>
+
+<!-- S4: Announce -->
+<div id="s-announce" class="screen">
+  <h2 class="mb1">📢 Annonce des mots</h2>
+  <p class="mb3">L'app lit tous les mots à voix haute dans l'ordre, puis dans l'ordre inverse.</p>
+  <div class="card mb2">
+    <div class="section-label">Ordre normal →</div>
+    <div id="announce-fwd"></div>
+  </div>
+  <div class="card mb3">
+    <div class="section-label">← Ordre inverse</div>
+    <div id="announce-bwd"></div>
+  </div>
+  <div class="spacer"></div>
+  <button class="primary" onclick="startGame()">Tout le monde a entendu → Lancer !</button>
+</div>
+
+<!-- S5: Game -->
+<div id="s-game" class="screen">
+  <div class="turn-header mb2">
+    <div class="row-between mb2">
+      <h3 id="current-player-name" style="font-size:18px"></h3>
+      <span class="tag tag-accent">Ton tour</span>
+    </div>
+    <!-- Timer -->
+    <div class="timer-wrap mb1">
+      <div class="timer-ring">
+        <svg width="72" height="72" viewBox="0 0 72 72">
+          <circle cx="36" cy="36" r="30" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="5"/>
+          <circle id="timer-circle" cx="36" cy="36" r="30" fill="none" stroke="var(--accent2)" stroke-width="5"
+            stroke-dasharray="188.5" stroke-dashoffset="0"/>
+        </svg>
+      </div>
+      <span class="timer-num" id="timer-num">30</span>
+    </div>
+    <p style="text-align:center;font-size:13px">Choisis un mot et désigne son propriétaire</p>
+  </div>
+  <div class="card mb2">
+    <label>Mot proposé</label>
+    <select id="word-select" class="mb2"></select>
+    <label>Joueur désigné</label>
+    <select id="player-select" class="mb2"></select>
+    <button class="primary" id="submit-btn" onclick="makeProposal()">Soumettre la proposition</button>
+    <div class="result-box mt2" id="proposal-result"></div>
+  </div>
+  <div class="card mb2">
+    <div class="section-label mb1">Empires</div>
+    <div id="empires-view"></div>
+  </div>
+</div>
+
+<!-- S6: Game Over -->
+<div id="s-gameover" class="screen">
+  <div class="gameover-hero">
+    <div class="trophy">🏆</div>
+    <h1 class="mb2" id="gameover-title">Fin de partie !</h1>
+    <div id="winner-announce"></div>
+  </div>
+  <div class="card mb2">
+    <div class="section-label mb2">Récapitulatif des mots</div>
+    <div id="final-recap"></div>
+  </div>
+  <div class="card mb3">
+    <div class="section-label mb2">🏆 Scores de la session</div>
+    <div id="gameover-scores"></div>
+  </div>
+  <button class="primary mb1" onclick="replayGame()">↩ Rejouer avec les mêmes joueurs</button>
+  <button class="ghost" onclick="resetAll()">Nouvelle partie (autres joueurs)</button>
+</div>
+
+</div><!-- #app -->
+
+<script>
+// ─── State ───────────────────────────────────────────────────────────────────
+const G = {
+  players:[], wordMap:{}, wordList:[], wordIdx:0,
+  empires:{}, eliminated:{}, curIdx:0,
+  MASTER:'__master__',
+  scores:{},        // persistent session scores
+  timerInterval:null, timerLeft:30,
+  trInterval:null,
+};
+
+// ─── Audio ───────────────────────────────────────────────────────────────────
+const AC = window.AudioContext || window.webkitAudioContext
+  ? new (window.AudioContext || window.webkitAudioContext)() : null;
+
+function beep(freq, dur, type='sine', vol=0.3) {
+  if (!AC) return;
+  try {
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.connect(g); g.connect(AC.destination);
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol, AC.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, AC.currentTime + dur);
+    o.start(); o.stop(AC.currentTime + dur);
+  } catch(e){}
+}
+
+function soundTrue() {
+  beep(523, 0.12); // C5
+  setTimeout(()=>beep(659, 0.12), 120); // E5
+  setTimeout(()=>beep(784, 0.25), 240); // G5
+}
+
+function soundFalse() {
+  beep(220, 0.15, 'sawtooth', 0.25);
+  setTimeout(()=>beep(185, 0.25, 'sawtooth', 0.2), 150);
+}
+
+function soundTick() { beep(880, 0.05, 'square', 0.08); }
+function soundUrgent() { beep(660, 0.08, 'square', 0.15); }
+function soundTimeUp() {
+  beep(300, 0.15, 'sawtooth', 0.3);
+  setTimeout(()=>beep(200, 0.4, 'sawtooth', 0.25), 160);
+}
+
+// ─── Flash overlay ───────────────────────────────────────────────────────────
+function flash(color) {
+  const el = document.getElementById('flash');
+  el.style.background = color;
+  el.style.opacity = '0.35';
+  setTimeout(()=>{ el.style.opacity = '0'; }, 300);
+}
+
+// ─── Helpers ─────────────────────────────────────────────────────────────────
+const $ = id => document.getElementById(id);
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  $(id).classList.add('active');
+}
+
+function shuffle(arr) {
+  for (let i = arr.length-1; i > 0; i--) {
+    const j = Math.floor(Math.random()*(i+1));
+    [arr[i],arr[j]] = [arr[j],arr[i]];
+  }
+}
+
+function guaranteedShuffle(arr) {
+  const snap = arr.map(x=>x);
+  let attempts = 0;
+  do { shuffle(arr); attempts++; }
+  while (attempts < 20 && arr.every((x,i) => x === snap[i]));
+}
+
+// ─── Scores ──────────────────────────────────────────────────────────────────
+function saveScores() {
+  try { localStorage.setItem('empire_scores', JSON.stringify(G.scores)); } catch(e){}
+}
+function loadScores() {
+  try {
+    const s = localStorage.getItem('empire_scores');
+    if (s) G.scores = JSON.parse(s);
+  } catch(e){}
+}
+function addWin(player) {
+  G.scores[player] = (G.scores[player] || 0) + 1;
+  saveScores();
+}
+function clearScores() {
+  G.scores = {};
+  G.players.forEach(p => G.scores[p] = 0);
+  saveScores();
+  renderSetupScores();
+}
+function renderSetupScores() {
+  const players = G.players;
+  if (!players.length) { $('scores-section').style.display = 'none'; return; }
+  const relevant = players.filter(p => G.scores[p] > 0);
+  if (!relevant.length) { $('scores-section').style.display = 'none'; return; }
+  $('scores-section').style.display = 'block';
+  const sorted = [...players].sort((a,b) => (G.scores[b]||0)-(G.scores[a]||0));
+  $('scores-list').innerHTML = sorted.map((p,i) =>
+    `<div class="score-row ${i===0?'top':''}">
+      <span class="score-name">${i===0?'👑 ':''} ${p}</span>
+      <span class="score-pts">${G.scores[p]||0} victoire${(G.scores[p]||0)>1?'s':''}</span>
+    </div>`
+  ).join('');
+}
+function renderGameoverScores() {
+  const sorted = [...G.players].sort((a,b)=>(G.scores[b]||0)-(G.scores[a]||0));
+  $('gameover-scores').innerHTML = sorted.map((p,i)=>
+    `<div class="score-row ${i===0&&(G.scores[p]||0)>0?'top':''}">
+      <span class="score-name">${i===0&&(G.scores[p]||0)>0?'👑 ':''} ${p}</span>
+      <span class="score-pts">${G.scores[p]||0} victoire${(G.scores[p]||0)>1?'s':''}</span>
+    </div>`
+  ).join('');
+}
+
+// ─── Setup ───────────────────────────────────────────────────────────────────
+function addPlayer() {
+  const inp = $('player-input'), name = inp.value.trim();
+  if (!name || G.players.includes(name)) { inp.value=''; return; }
+  G.players.push(name);
+  if (!G.scores[name]) G.scores[name] = 0;
+  inp.value = '';
+  renderPlayers();
+}
+$('player-input').addEventListener('keydown', e => e.key==='Enter' && addPlayer());
+
+function removePlayer(name) {
+  G.players = G.players.filter(p => p !== name);
+  renderPlayers();
+}
+
+function renderPlayers() {
+  $('player-list').innerHTML = G.players.map(p =>
+    `<div class="player-item"><span class="name">👤 ${p}</span><button class="del-btn" onclick="removePlayer('${p}')">✕</button></div>`
+  ).join('');
+  $('count-badge').textContent = G.players.length;
+  $('start-btn').disabled = G.players.length < 3;
+  $('replay-btn').style.display = G.players.length >= 3 ? 'block' : 'none';
+  renderSetupScores();
+}
+
+// ─── Master word bank ─────────────────────────────────────────────────────────
+const MASTER_WORDS = [
+  "Abricot","Accordéon","Acrobate","Aéroport","Aiguille","Alouette","Alpaga","Ambassade","Ampoule","Ananas",
+  "Ancre","Aqueduc","Araignée","Archipel","Ardoise","Armoire","Artichaut","Ascenseur","Astronaute","Atelier",
+  "Aubépine","Aubergine","Avalanche","Baguette","Balançoire","Baleine","Bambou","Banquise","Barrique","Basalte",
+  "Beffroi","Bélier","Berceau","Biche","Boomerang","Bouleau","Boussole","Brindille","Brouette","Bruyère",
+  "Buisson","Cactus","Caillou","Calèche","Caméléon","Caniveau","Caravane","Cascade","Caverne","Cerisier",
+  "Chaloupe","Chameau","Chandelier","Chariot","Château","Chaudron","Chaussette","Cheminée","Chevreuil","Cigogne",
+  "Citadelle","Clavecin","Clocher","Cobaye","Coccinelle","Colimaçon","Colombe","Comète","Compas","Confiture",
+  "Coquelicot","Corail","Corbeau","Corniche","Couleuvre","Couronne","Crabe","Crocodile","Crypte","Cuillère",
+  "Cyprès","Dauphin","Dentelle","Désert","Diadème","Diligence","Dindon","Dolmen","Domino","Dragon",
+  "Drapeau","Écaille","Éclair","Écluse","Écureuil","Embuscade","Épaulette","Épervier","Épingle","Escargot",
+  "Espadon","Estrade","Étendard","Éventail","Falaise","Fanfare","Fantôme","Farandole","Faucon","Figuier",
+  "Flamant","Flèche","Flûte","Fossé","Fougère","Fourmilière","Frelon","Frégate","Frontière","Fuseau",
+  "Galère","Gazelle","Gendarme","Girouette","Givre","Glacier","Glaive","Gobelet","Goéland","Gorille",
+  "Grappin","Grillon","Grimoire","Grotte","Guépard","Guirlande","Hamac","Hameçon","Hangar","Hérisson",
+  "Hibou","Hippocampe","Hirondelle","Horloge","Huître","Iceberg","Igloo","Jonquille","Kangourou","Kayak",
+  "Labyrinthe","Lagune","Lampion","Langouste","Lapin","Lézard","Lierre","Locomotive","Loutre","Luciole",
+  "Lutin","Macaron","Magnolia","Manivelle","Marsouin","Méduse","Menhir","Météore","Microscope","Mimosa",
+  "Minotaure","Mollusque","Mouette","Moulin","Myrtille","Nautile","Nénuphar","Nomade","Nougat","Ocelot",
+  "Olivier","Ombrelle","Oranger","Otarie","Ourson","Palanque","Palissade","Palmier","Pamplemousse","Parachute",
+  "Pélican","Pendule","Pétoncle","Phoque","Pigeon","Pirogue","Pivoine","Platane","Poirier","Pommier",
+  "Ponton","Portique","Poulain","Prairie","Prunier","Rainette","Rapace","Raquette","Récif",
+  "Renard","Rhinocéros","Roseau","Rouget","Salamandre","Sanglier","Sarment","Satellite","Sauterelle","Sceptre",
+  "Scorpion","Séquoia","Sifflet","Sirène","Sorbier","Spatule","Squelette","Stalactite","Steppe",
+  "Tabouret","Tamanoir","Tambourin","Tatou","Termitière","Tilleul","Toboggan","Tonnerre","Tortue","Totem",
+  "Tournesol","Treillis","Trident","Trompette","Tulipe","Tunnel","Valise","Vautour","Velours","Vipère",
+  "Vitrail","Volcan","Voûte","Zéphyr","Agate","Alcove","Algue","Ambre","Amphore","Anémone",
+  "Anguille","Antilope","Arbalète","Argile","Armadille","Arpège","Aspic","Astrolabe","Atoll","Aubade",
+  "Aurochs","Azalée","Baobab","Bastion","Béluga","Bergère","Bivouac","Blaireau","Bocage","Bouvreuil",
+  "Brochet","Bronzes","Camée","Capitaine","Carrousel","Cellulose","Chardon","Clairon","Cloison","Cobalt"
+];
+
+function pickMasterWord(usedWords) {
+  const usedLower = usedWords.map(w => w.toLowerCase());
+  const pool = MASTER_WORDS.filter(w => !usedLower.includes(w.toLowerCase()));
+  return pool[Math.floor(Math.random()*pool.length)];
+}
+
+// ─── Transition screen ───────────────────────────────────────────────────────
+let transitionCallback = null;
+let trBarInterval = null;
+
+function showTransition(playerName, callback) {
+  transitionCallback = callback;
+  $('tr-name').textContent = playerName;
+  $('tr-bar').style.width = '100%';
+  // Animated countdown bar over 4s
+  const start = Date.now(), dur = 4000;
+  if (trBarInterval) clearInterval(trBarInterval);
+  trBarInterval = setInterval(() => {
+    const pct = Math.max(0, 100 - ((Date.now()-start)/dur)*100);
+    $('tr-bar').style.width = pct + '%';
+    if (pct <= 0) clearInterval(trBarInterval);
+  }, 50);
+  show('s-transition');
+}
+
+function endTransition() {
+  if (trBarInterval) clearInterval(trBarInterval);
+  if (transitionCallback) transitionCallback();
+}
+
+// ─── Word collection ──────────────────────────────────────────────────────────
+function startWordCollection() {
+  G.wordIdx = 0; G.wordMap = {};
+  nextPlayerTransition();
+}
+
+function nextPlayerTransition() {
+  if (G.wordIdx >= G.players.length) {
+    const used = G.players.map(p => G.wordMap[p]);
+    G.wordMap[G.MASTER] = pickMasterWord(used);
+    buildAnnouncement();
+    return;
+  }
+  const p = G.players[G.wordIdx];
+  showTransition(p, () => showWordScreen(p));
+}
+
+function showWordScreen(p) {
+  $('pass-bar').innerHTML = `✋ C'est ton tour, <strong>${p}</strong>`;
+  $('word-player-name').textContent = p;
+  $('word-progress').textContent = `${G.wordIdx+1} / ${G.players.length}`;
+  $('word-display').textContent = '—';
+  $('word-display').classList.add('blurred');
+  $('word-input-area').style.display = 'none';
+  $('reveal-overlay').style.display = 'flex';
+  $('correct-link').style.display = 'none';
+  show('s-words');
+}
+
+function revealInput() {
+  $('reveal-overlay').style.display = 'none';
+  $('word-input-area').style.display = 'block';
+  $('word-input').value = '';
+  $('word-input').focus();
+}
+
+function validateWord() {
+  const val = $('word-input').value.trim();
+  if (!val) return;
+  G.wordMap[G.players[G.wordIdx]] = val;
+  $('word-display').textContent = val;
+  $('word-display').classList.remove('blurred');
+  $('word-input-area').style.display = 'none';
+  $('reveal-overlay').style.display = 'none';
+  $('correct-link').style.display = 'block';
+  // Show validated word + next button
+  $('word-input-area').innerHTML = `
+    <button class="primary" onclick="goNextPlayer()">Continuer →</button>
+    <span class="correct-link" id="correct-link" onclick="correctWord()">✏️ Corriger mon mot</span>
+  `;
+  $('word-input-area').style.display = 'block';
+}
+$('word-input').addEventListener('keydown', e => e.key==='Enter' && validateWord());
+
+function correctWord() {
+  $('word-display').textContent = '—';
+  $('word-display').classList.add('blurred');
+  $('word-input-area').innerHTML = `
+    <input type="text" id="word-input" placeholder="Ton mot secret…" maxlength="30" autocomplete="off" class="mb2" />
+    <button class="primary" onclick="validateWord()">Valider ✓</button>
+    <span class="correct-link" id="correct-link" style="display:none" onclick="correctWord()">✏️ Corriger mon mot</span>
+  `;
+  $('word-input-area').style.display = 'block';
+  $('reveal-overlay').style.display = 'none';
+  document.getElementById('word-input').addEventListener('keydown', e => e.key==='Enter' && validateWord());
+  document.getElementById('word-input').focus();
+}
+
+function goNextPlayer() {
+  G.wordIdx++;
+  // Rebuild word-input-area to original state
+  $('word-input-area').innerHTML = `
+    <input type="text" id="word-input" placeholder="Ton mot secret…" maxlength="30" autocomplete="off" class="mb2" />
+    <button class="primary" onclick="validateWord()">Valider ✓</button>
+    <span class="correct-link" id="correct-link" style="display:none" onclick="correctWord()">✏️ Corriger mon mot</span>
+  `;
+  document.getElementById('word-input').addEventListener('keydown', e => e.key==='Enter' && validateWord());
+  nextPlayerTransition();
+}
+
+// ─── Announcement ─────────────────────────────────────────────────────────────
+function buildAnnouncement() {
+  G.wordList = [...G.players, G.MASTER].map(p => ({ player:p, word:G.wordMap[p] }));
+  const indices = Array.from({length:G.wordList.length},(_,i)=>i);
+  shuffle(indices);
+  let attempts = 0;
+  while (attempts < 15 && indices.every((v,i) => v===i)) { shuffle(indices); attempts++; }
+  G.wordList = indices.map(i => G.wordList[i]);
+  $('announce-fwd').innerHTML = G.wordList.map(w=>`<span class="announce-word">${w.word}</span>`).join('');
+  $('announce-bwd').innerHTML = [...G.wordList].reverse().map(w=>`<span class="announce-word">${w.word}</span>`).join('');
+  show('s-announce');
+}
+
+// ─── Game ─────────────────────────────────────────────────────────────────────
+function startGame() {
+  G.empires={}; G.eliminated={};
+  G.players.forEach(p => G.empires[p]=[p]);
+  G.curIdx = Math.floor(Math.random()*G.players.length);
+  show('s-game');
+  renderGame();
+}
+
+function active() { return G.players.filter(p => !G.eliminated[p] && G.empires[p]); }
+
+// ─── Timer ───────────────────────────────────────────────────────────────────
+const TIMER_TOTAL = 30;
+const CIRCUMFERENCE = 2 * Math.PI * 30; // r=30
+
+function startTimer() {
+  stopTimer();
+  G.timerLeft = TIMER_TOTAL;
+  updateTimerUI(TIMER_TOTAL);
+  G.timerInterval = setInterval(() => {
+    G.timerLeft--;
+    updateTimerUI(G.timerLeft);
+    if (G.timerLeft <= 5 && G.timerLeft > 0) soundUrgent();
+    if (G.timerLeft <= 0) {
+      stopTimer();
+      soundTimeUp();
+      flash('rgba(239,68,68,0.5)');
+      $('timer-num').classList.add('timer-warn');
+      // Auto-submit or just lock
+      const res = $('proposal-result');
+      res.className = 'result-box mt2 result-false';
+      res.style.display = 'block';
+      res.textContent = '⏰ Temps écoulé ! La main passe au joueur désigné.';
+      res.classList.add('do-shake');
+      $('submit-btn').disabled = true;
+      const target = $('player-select').value;
+      setTimeout(() => { applyFaux(target); }, 2000);
+    }
+  }, 1000);
+}
+
+function stopTimer() {
+  if (G.timerInterval) { clearInterval(G.timerInterval); G.timerInterval = null; }
+}
+
+function updateTimerUI(left) {
+  const pct = left / TIMER_TOTAL;
+  const offset = CIRCUMFERENCE * (1 - pct);
+  const circle = $('timer-circle');
+  if (!circle) return;
+  circle.style.strokeDashoffset = offset;
+  circle.style.stroke = left <= 10 ? 'var(--danger)' : left <= 20 ? 'var(--gold)' : 'var(--accent2)';
+  $('timer-num').textContent = left;
+  $('timer-num').className = 'timer-num' + (left <= 10 ? ' timer-warn' : '');
+}
+
+// ─── Render game ──────────────────────────────────────────────────────────────
+function renderGame() {
+  const act = active();
+  if (act.length <= 1) { stopTimer(); endGame(); return; }
+  G.curIdx = G.curIdx % act.length;
+  const cur = act[G.curIdx];
+  $('current-player-name').textContent = '✋ ' + cur;
+
+  const usedWords = Object.keys(G.eliminated).map(p => G.wordMap[p]);
+  const avail = G.wordList.filter(w => !usedWords.includes(w.word) && w.player !== G.MASTER);
+  const availShuffled = [...avail]; shuffle(availShuffled);
+  $('word-select').innerHTML = availShuffled.map(w=>`<option value="${w.word}">${w.word}</option>`).join('');
+
+  const targets = act.filter(p => p !== cur);
+  const targetsShuffled = [...targets]; shuffle(targetsShuffled);
+  $('player-select').innerHTML = targetsShuffled.map(p=>`<option value="${p}">${p}</option>`).join('');
+
+  $('proposal-result').style.display = 'none';
+  $('submit-btn').disabled = false;
+  renderEmpires();
+  startTimer();
+}
+
+function renderEmpires() {
+  let html = '';
+  Object.keys(G.empires).forEach(emp => {
+    if (G.eliminated[emp]) return;
+    const members = G.empires[emp];
+    html += `<div class="empire-block slide-up">
+      <div class="row mb1">
+        <span class="tag tag-accent">Empereur</span>
+        <strong style="font-size:14px">${emp}</strong>
+      </div>
+      <div style="font-size:13px;color:var(--muted)">Membres : ${members.join(', ')}</div>
+    </div>`;
+  });
+  $('empires-view').innerHTML = html || '<p>Aucun empire formé.</p>';
+}
+
+// ─── Proposal ────────────────────────────────────────────────────────────────
+function makeProposal() {
+  stopTimer();
+  const word = $('word-select').value;
+  const target = $('player-select').value;
+  const act = active();
+  const cur = act[G.curIdx % act.length];
+  const correct = G.wordMap[target] === word;
+  const res = $('proposal-result');
+
+  if (correct) {
+    res.className = 'result-box mt2 result-true pop-in';
+    res.style.display = 'block';
+    res.textContent = `✅ VRAI ! "${word}" appartient bien à ${target}.`;
+    soundTrue();
+    flash('rgba(34,197,94,0.4)');
+  } else {
+    res.className = 'result-box mt2 result-false do-shake';
+    res.style.display = 'block';
+    res.textContent = `❌ FAUX ! La main passe à ${target}.`;
+    soundFalse();
+    flash('rgba(239,68,68,0.4)');
+  }
+
+  $('submit-btn').disabled = true;
+  setTimeout(() => {
+    $('submit-btn').disabled = false;
+    correct ? applyVrai(cur, target) : applyFaux(target);
+  }, 2200);
+}
+
+function applyVrai(proposer, target) {
+  if (!G.empires[proposer]) G.empires[proposer] = [proposer];
+  const wasEmperor = !!G.empires[target];
+  if (wasEmperor) {
+    G.empires[proposer].push(...G.empires[target]);
+    delete G.empires[target];
+  } else {
+    Object.keys(G.empires).forEach(e => {
+      G.empires[e] = G.empires[e].filter(m => m !== target);
+    });
+    G.empires[proposer].push(target);
+  }
+  G.eliminated[target] = true;
+  const act = active();
+  G.curIdx = act.indexOf(proposer);
+  if (G.curIdx < 0) G.curIdx = 0;
+  renderGame();
+}
+
+function applyFaux(target) {
+  const act = active();
+  const idx = act.indexOf(target);
+  G.curIdx = idx >= 0 ? idx : (G.curIdx + 1) % act.length;
+  renderGame();
+}
+
+// ─── Game over ───────────────────────────────────────────────────────────────
+function endGame() {
+  const act = active();
+  let winnerName = null;
+  if (act.length === 1) {
+    winnerName = act[0];
+    addWin(winnerName);
+    $('gameover-title').textContent = '🎉 Victoire !';
+    $('winner-announce').innerHTML = `<p style="font-size:22px;font-weight:700;color:var(--gold)">${winnerName} remporte la partie !</p>`;
+  } else {
+    $('gameover-title').textContent = 'Fin de partie !';
+    $('winner-announce').innerHTML = `<p style="font-size:15px;color:var(--muted)">Aucun gagnant cette fois.</p>`;
+  }
+  $('final-recap').innerHTML = [...G.players].map(p =>
+    `<div class="recap-row"><span>${p}</span><span class="tag tag-accent">${G.wordMap[p]}</span></div>`
+  ).join('') +
+  `<div class="recap-row"><span style="color:var(--muted)">👑 Mot du Maître du Jeu</span><span class="tag tag-gold">${G.wordMap[G.MASTER]}</span></div>`;
+  renderGameoverScores();
+  show('s-gameover');
+}
+
+// ─── Replay & reset ──────────────────────────────────────────────────────────
+function replayGame() {
+  G.wordIdx = 0; G.wordMap = {};
+  G.empires = {}; G.eliminated = {};
+  startWordCollection();
+}
+
+function resetAll() {
+  stopTimer();
+  G.players = []; G.wordMap = {}; G.wordList = []; G.wordIdx = 0;
+  G.empires = {}; G.eliminated = {}; G.curIdx = 0;
+  $('player-list').innerHTML = '';
+  $('count-badge').textContent = '0';
+  $('start-btn').disabled = true;
+  $('replay-btn').style.display = 'none';
+  $('scores-section').style.display = 'none';
+  show('s-setup');
+}
+
+// ─── Init ─────────────────────────────────────────────────────────────────────
+loadScores();
+</script>
+<script>if("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js");</script>
+</body>
+</html>
